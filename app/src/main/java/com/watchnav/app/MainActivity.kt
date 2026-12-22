@@ -1,7 +1,10 @@
 package com.watchnav.app
 
 import android.Manifest
+import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -9,18 +12,35 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import com.watchnav.app.bluetooth.WatchBleClient
 
 class MainActivity : ComponentActivity() {
+    private var listenerEnabled by mutableStateOf(false)
+    private var alertsEnabled by mutableStateOf(false)
+    private var appearance by mutableStateOf(Appearance.SYSTEM)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val prefs = getSharedPreferences("appearance", MODE_PRIVATE)
+        appearance = Appearance.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: Appearance.SYSTEM
         setContent {
             val nav by WatchNotificationBridge.navigation.collectAsState()
             val ble by WatchBleClient.state.collectAsState()
@@ -28,45 +48,132 @@ class MainActivity : ComponentActivity() {
                 if (grants.values.all { it }) WatchBleClient.scan(this)
             }
             val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                refreshPermissions()
                 if (granted) NavigationAlerts.update(this, WatchNotificationBridge.navigation.value)
             }
-            MaterialTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("WatchNav", style = MaterialTheme.typography.headlineLarge)
-                        Text("Navigation", style = MaterialTheme.typography.titleLarge)
-                        Button(onClick = { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) {
-                            Text("Enable notification access")
-                        }
-                        Text(nav?.instruction ?: "Waiting for Google Maps navigation", style = MaterialTheme.typography.headlineSmall)
-                        nav?.let { Text(it.detail) }
-                        HorizontalDivider()
-                        Text("Notification mirroring", style = MaterialTheme.typography.titleLarge)
-                        Text("Enable WatchNav notifications in your watch companion app to mirror navigation alerts.")
-                        if (Build.VERSION.SDK_INT >= 33) {
-                            OutlinedButton(onClick = { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
-                                Text("Allow alerts")
-                            }
-                        }
-                        HorizontalDivider()
-                        Text("Direct Bluetooth", style = MaterialTheme.typography.titleLarge)
-                        Text("Requires a watch with the WatchNav BLE service.")
-                        Text(ble.status)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { bluetoothPermission.launch(WatchBleClient.permissions()) }, enabled = !ble.scanning) {
-                                Text("Scan")
-                            }
-                            OutlinedButton(onClick = { WatchBleClient.stopScan(); WatchBleClient.disconnect() }) {
-                                Text("Disconnect")
-                            }
-                        }
-                        ble.devices.forEach { device ->
-                            OutlinedButton(onClick = { WatchBleClient.connect(this@MainActivity, device.address) }) {
-                                Text("${device.name} · ${device.address}")
-                            }
-                        }
+            WatchNavTheme(appearance) {
+                val dark = when (appearance) {
+                    Appearance.SYSTEM -> isSystemInDarkTheme()
+                    Appearance.LIGHT -> false
+                    Appearance.DARK -> true
+                }
+                val barColor = MaterialTheme.colorScheme.background.toArgb()
+                SideEffect {
+                    window.statusBarColor = barColor
+                    window.navigationBarColor = barColor
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !dark
+                        isAppearanceLightNavigationBars = !dark
                     }
+                }
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                            .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Image(painterResource(R.drawable.watchnav_mark), "WatchNav logo",
+                                Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("WatchNav", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                Text("Navigation for your watch", style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            AppearanceMenu(appearance) {
+                                appearance = it
+                                prefs.edit().putString("mode", it.name).apply()
+                            }
+                        }
+                        NavigationPreview(nav)
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Watch setup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            SetupCard("Notifications", "Mirror navigation through your watch companion app.",
+                                "bell", if (alertsEnabled && listenerEnabled) "Ready" else "Set up",
+                                if (alertsEnabled && listenerEnabled) "Enabled" else "Permission required") {
+                                if (!listenerEnabled) startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                                else if (Build.VERSION.SDK_INT >= 33 && !alertsEnabled)
+                                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                else startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                            }
+                            if (listenerEnabled && !alertsEnabled && Build.VERSION.SDK_INT < 33) {
+                                Text("Enable WatchNav notifications in Android app settings.",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text("Enable WatchNav in your watch companion app to receive mirrored alerts.",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            SetupCard("Direct Bluetooth", "Connect to a device with the WatchNav BLE service.",
+                                "bluetooth", if (ble.status.startsWith("Connected to")) "Connected" else "Scan",
+                                ble.status) { bluetoothPermission.launch(WatchBleClient.permissions()) }
+                            if (ble.status.startsWith("Connected to") || ble.status == "Connecting" || ble.status == "Discovering services") {
+                                OutlinedButton(onClick = { WatchBleClient.disconnect() }) { Text("Disconnect") }
+                            }
+                            ble.devices.forEach { device ->
+                                OutlinedButton(onClick = { WatchBleClient.connect(this@MainActivity, device.address) }) {
+                                    Text("${device.name} · ${device.address}")
+                                }
+                            }
+                        }
+                        Text("WATCHNAV  /  0.3.0", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshPermissions()
+    }
+
+    private fun refreshPermissions() {
+        val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty()
+        val component = ComponentName(this, NavigationListener::class.java)
+        listenerEnabled = enabled.split(':').any { ComponentName.unflattenFromString(it) == component }
+        alertsEnabled = getSystemService(NotificationManager::class.java).areNotificationsEnabled() &&
+            (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+    }
+}
+
+@Composable
+private fun AppearanceMenu(current: Appearance, onSelect: (Appearance) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        FilledTonalIconButton(onClick = { expanded = true }) { WatchGlyph("appearance", "Appearance") }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            Text("Appearance", Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.labelLarge)
+            Appearance.entries.forEach { mode ->
+                DropdownMenuItem(text = { Text(mode.label + if (mode == current) " ✓" else "") },
+                    onClick = { onSelect(mode); expanded = false })
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetupCard(title: String, description: String, icon: String, action: String, status: String, onClick: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(22.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                    WatchGlyph(icon, null, MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(description, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(status, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FilledTonalButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text(action)
                 }
             }
         }

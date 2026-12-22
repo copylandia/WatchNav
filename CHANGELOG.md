@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Add a compass-inspired adaptive launcher icon.
+- Redesign the dashboard with a navigation preview and setup cards.
+- Add saved system, light and dark appearance options.
+
 ## 0.2.0
 
 - Publish navigation notifications for compatible watch companion apps.

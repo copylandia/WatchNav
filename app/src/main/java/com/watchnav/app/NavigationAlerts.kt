@@ -36,7 +36,7 @@ object NavigationAlerts {
         val intent = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setSmallIcon(R.drawable.watchnav_notification)
             .setContentTitle(data.instruction)
             .setContentText(data.detail)
             .setCategory(Notification.CATEGORY_NAVIGATION)

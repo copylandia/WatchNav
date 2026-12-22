@@ -2,6 +2,10 @@
 
 Open-source Android navigation for affordable smartwatches. Android 8.0 or newer is required.
 
+## Appearance
+
+WatchNav includes a compass-inspired launcher icon and a redesigned dashboard. Tap the appearance button in the top-right corner to choose System, Light or Dark. System is the default and the selection is saved on the phone.
+
 ## Install and use
 
 Download the signed APK and SHA-256 checksum from [GitHub Releases](https://github.com/copylandia/WatchNav/releases). Verify with `Get-FileHash -Algorithm SHA256 <file.apk>` on Windows or `sha256sum <file.apk>` on Linux. Allow installation from your browser or file manager when Android prompts you.
@@ -35,14 +39,14 @@ Install JDK 17 and Android SDK Platform 35. Run `bash gradlew testDebugUnitTest 
 
 ## Releases
 
-GitHub Actions tests pushes and pull requests. A version tag such as `v0.2.0` builds a signed APK and publishes it with a SHA-256 checksum. The tag must match the version name in `app/build.gradle.kts`.
+GitHub Actions tests pushes and pull requests. A version tag such as `v0.3.0` builds a signed APK and publishes it with a SHA-256 checksum. The tag must match the version name in `app/build.gradle.kts`.
 
 Configure repository Actions secrets `WATCHNAV_KEYSTORE_BASE64`, `WATCHNAV_STORE_PASSWORD`, `WATCHNAV_KEY_ALIAS` and `WATCHNAV_KEY_PASSWORD`. Keep the signing keystore and its password securely backed up. Use the same key for every release to preserve Android update compatibility. Release builds without signing configuration are unsigned.
 
 ## Roadmap
 
 - v0.2.0 — notification mirroring, structured fields and experimental BLE protocol
-- v0.3.0 — improve device connections and validate supported hardware
+- v0.3.0 — dashboard redesign and appearance settings
 - v0.4.0 — compass, arrows and supported map displays
 - v0.5.0 — brand-specific integrations where protocols or SDKs permit
 - v1.0.0 — stable public release
