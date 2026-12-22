@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,16 +34,19 @@ import androidx.core.view.WindowCompat
 import com.watchnav.app.bluetooth.WatchBleClient
 
 class MainActivity : ComponentActivity() {
+    private lateinit var compass: CompassSensor
     private var listenerEnabled by mutableStateOf(false)
     private var alertsEnabled by mutableStateOf(false)
     private var appearance by mutableStateOf(Appearance.SYSTEM)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        compass = CompassSensor(this)
         val prefs = getSharedPreferences("appearance", MODE_PRIVATE)
         appearance = Appearance.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: Appearance.SYSTEM
         setContent {
             val nav by WatchNotificationBridge.navigation.collectAsState()
+            val heading by compass.heading.collectAsState()
             val ble by WatchBleClient.state.collectAsState()
             val bluetoothPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
                 if (grants.values.all { it }) WatchBleClient.scan(this)
@@ -87,6 +91,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         NavigationPreview(nav)
+                        Instruments(heading, compass.available, nav)
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Watch setup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             SetupCard("Notifications", "Mirror navigation through your watch companion app.",
@@ -103,6 +108,12 @@ class MainActivity : ComponentActivity() {
                             }
                             Text("Enable WatchNav in your watch companion app to receive mirrored alerts.",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedButton(onClick = {
+                                val sent = NavigationAlerts.test(this@MainActivity)
+                                Toast.makeText(this@MainActivity,
+                                    if (sent) "Test alert sent. Check your watch." else "Enable notifications first.",
+                                    Toast.LENGTH_LONG).show()
+                            }, enabled = alertsEnabled) { Text("Send test alert") }
                             SetupCard("Direct Bluetooth", "Connect to a device with the WatchNav BLE service.",
                                 "bluetooth", if (ble.status.startsWith("Connected to")) "Connected" else "Scan",
                                 ble.status) { bluetoothPermission.launch(WatchBleClient.permissions()) }
@@ -115,7 +126,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                        Text("WATCHNAV  /  0.3.0", style = MaterialTheme.typography.labelSmall,
+                        Text("WATCHNAV  /  0.4.0", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -126,6 +137,14 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshPermissions()
+        @Suppress("DEPRECATION")
+        run { compass.displayRotation = windowManager.defaultDisplay.rotation }
+        compass.start()
+    }
+
+    override fun onPause() {
+        compass.stop()
+        super.onPause()
     }
 
     private fun refreshPermissions() {

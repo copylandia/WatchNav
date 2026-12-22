@@ -27,12 +27,7 @@ object NavigationAlerts {
         if (Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         last = data
-        if (Build.VERSION.SDK_INT >= 26) {
-            val channel = NotificationChannel(CHANNEL, "Navigation alerts", NotificationManager.IMPORTANCE_DEFAULT)
-            channel.description = "Navigation instructions for compatible watch companion apps"
-            channel.enableVibration(true)
-            manager.createNotificationChannel(channel)
-        }
+        ensureChannel(manager)
         val intent = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = Notification.Builder(context, CHANNEL)
@@ -43,6 +38,31 @@ object NavigationAlerts {
             .setContentIntent(intent)
             .setOnlyAlertOnce(false)
         try { manager.notify(ID, builder.build()) } catch (_: SecurityException) { }
+    }
+
+    private fun ensureChannel(manager: NotificationManager) {
+        val channel = NotificationChannel(CHANNEL, "Navigation alerts", NotificationManager.IMPORTANCE_DEFAULT)
+        channel.description = "Navigation instructions for compatible watch companion apps"
+        channel.enableVibration(true)
+        manager.createNotificationChannel(channel)
+    }
+
+    fun test(context: Context): Boolean {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (!manager.areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+        ensureChannel(manager)
+        val intent = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = Notification.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.watchnav_notification)
+            .setContentTitle("WatchNav test alert")
+            .setContentText("Your watch can mirror this navigation alert.")
+            .setContentIntent(intent)
+            .setAutoCancel(true)
+            .build()
+        return try { manager.notify(4102, notification); true } catch (_: SecurityException) { false }
     }
 
     fun encode(data: NavigationData?): String = JSONObject().apply {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- Add a live magnetic compass and maneuver display.
+- Add a test notification for checking smartwatch mirroring.
+
 ## 0.3.0
 
 - Add a compass-inspired adaptive launcher icon.

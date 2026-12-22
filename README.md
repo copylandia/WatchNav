@@ -14,6 +14,9 @@ Download the signed APK and SHA-256 checksum from [GitHub Releases](https://gith
 2. On Android 13 or newer, tap **Allow alerts** and grant notification permission.
 3. Start Google Maps navigation. WatchNav displays the latest navigation notification.
 4. For notification mirroring, enable WatchNav in your watch companion app's notification settings. Disable Google Maps mirroring there if you receive duplicate alerts. Watch support and vibration depend on the companion app and watch.
+5. Tap **Send test alert** to check whether your watch receives WatchNav notifications.
+
+The dashboard shows the phone's magnetic heading when a rotation sensor is available. Hold the phone flat for a useful compass reading. Maneuver arrows, distance and arrival time appear when those fields can be parsed from Google Maps.
 
 Notification access lets the listener see notifications from other apps. WatchNav filters for Google Maps and keeps navigation data in memory. Device policies may restrict notification access for sideloaded apps.
 
@@ -39,7 +42,7 @@ Install JDK 17 and Android SDK Platform 35. Run `bash gradlew testDebugUnitTest 
 
 ## Releases
 
-GitHub Actions tests pushes and pull requests. A version tag such as `v0.3.0` builds a signed APK and publishes it with a SHA-256 checksum. The tag must match the version name in `app/build.gradle.kts`.
+GitHub Actions tests pushes and pull requests. A version tag such as `v0.4.0` builds a signed APK and publishes it with a SHA-256 checksum. The tag must match the version name in `app/build.gradle.kts`.
 
 Configure repository Actions secrets `WATCHNAV_KEYSTORE_BASE64`, `WATCHNAV_STORE_PASSWORD`, `WATCHNAV_KEY_ALIAS` and `WATCHNAV_KEY_PASSWORD`. Keep the signing keystore and its password securely backed up. Use the same key for every release to preserve Android update compatibility. Release builds without signing configuration are unsigned.
 
@@ -47,6 +50,6 @@ Configure repository Actions secrets `WATCHNAV_KEYSTORE_BASE64`, `WATCHNAV_STORE
 
 - v0.2.0 — notification mirroring, structured fields and experimental BLE protocol
 - v0.3.0 — dashboard redesign and appearance settings
-- v0.4.0 — compass, arrows and supported map displays
+- v0.4.0 — phone compass, maneuver arrows and notification testing
 - v0.5.0 — brand-specific integrations where protocols or SDKs permit
 - v1.0.0 — stable public release
