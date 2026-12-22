@@ -38,16 +38,19 @@ class MainActivity : ComponentActivity() {
     private var listenerEnabled by mutableStateOf(false)
     private var alertsEnabled by mutableStateOf(false)
     private var appearance by mutableStateOf(Appearance.SYSTEM)
+    private var wearSharing by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         compass = CompassSensor(this)
+        wearSharing = WearBridge.enabled(this)
         val prefs = getSharedPreferences("appearance", MODE_PRIVATE)
         appearance = Appearance.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: Appearance.SYSTEM
         setContent {
             val nav by WatchNotificationBridge.navigation.collectAsState()
             val heading by compass.heading.collectAsState()
             val ble by WatchBleClient.state.collectAsState()
+            val wearStatus by WearBridge.status.collectAsState()
             val bluetoothPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
                 if (grants.values.all { it }) WatchBleClient.scan(this)
             }
@@ -94,6 +97,18 @@ class MainActivity : ComponentActivity() {
                         Instruments(heading, compass.available, nav)
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Watch setup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            SetupCard("Wear OS companion", "Install the WatchNav companion APK on your paired Wear OS watch.",
+                                "appearance", "Check", wearStatus) { WearBridge.check(this@MainActivity) }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("Share navigation with Wear OS", Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyMedium)
+                                Switch(checked = wearSharing, onCheckedChange = {
+                                    wearSharing = it
+                                    WearBridge.setEnabled(this@MainActivity, it, WatchNotificationBridge.navigation.value)
+                                })
+                            }
+                            OutlinedButton(onClick = { WearBridge.preview(this@MainActivity) },
+                                enabled = wearStatus == "Wear OS companion reachable") { Text("Send watch preview") }
                             SetupCard("Notifications", "Mirror navigation through your watch companion app.",
                                 "bell", if (alertsEnabled && listenerEnabled) "Ready" else "Set up",
                                 if (alertsEnabled && listenerEnabled) "Enabled" else "Permission required") {
@@ -124,7 +139,7 @@ class MainActivity : ComponentActivity() {
                                 WatchBleClient.connect(this@MainActivity, device.address)
                             }
                         }
-                        Text("WATCHNAV  /  0.4.1", style = MaterialTheme.typography.labelSmall,
+                        Text("WATCHNAV  /  0.5.0", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -135,6 +150,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshPermissions()
+        WearBridge.check(this)
         @Suppress("DEPRECATION")
         run { compass.displayRotation = windowManager.defaultDisplay.rotation }
         compass.start()

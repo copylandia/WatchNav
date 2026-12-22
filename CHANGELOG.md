@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- Add a Wear OS companion APK with a live navigation screen.
+- Sync guidance through the Wear OS Data Layer with an opt-in sharing switch.
+- Add a watch preview and watch-side guidance notifications.
+
 ## 0.4.1
 
 - Paginate Bluetooth scan results five devices at a time.

@@ -22,7 +22,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: watchnav-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            wear/build/outputs/apk/debug/*.apk
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
@@ -50,12 +52,14 @@ jobs:
           WATCHNAV_KEY_PASSWORD: ${{ secrets.WATCHNAV_KEY_PASSWORD }}
         run: |
           test "${GITHUB_REF_NAME}" = "v$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)"
-          bash gradlew assembleRelease
+          bash gradlew :app:assembleRelease :wear:assembleRelease
       - name: Prepare release files
         run: |
           cp app/build/outputs/apk/release/app-release.apk "WatchNav-${GITHUB_REF_NAME}.apk"
           sha256sum "WatchNav-${GITHUB_REF_NAME}.apk" > "WatchNav-${GITHUB_REF_NAME}.apk.sha256"
+          cp wear/build/outputs/apk/release/wear-release.apk "WatchNav-WearOS-${GITHUB_REF_NAME}.apk"
+          sha256sum "WatchNav-WearOS-${GITHUB_REF_NAME}.apk" > "WatchNav-WearOS-${GITHUB_REF_NAME}.apk.sha256"
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "WatchNav-${GITHUB_REF_NAME}.apk" "WatchNav-${GITHUB_REF_NAME}.apk.sha256" --verify-tag --title "WatchNav $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" "WatchNav-${GITHUB_REF_NAME}.apk" "WatchNav-${GITHUB_REF_NAME}.apk.sha256" "WatchNav-WearOS-${GITHUB_REF_NAME}.apk" "WatchNav-WearOS-${GITHUB_REF_NAME}.apk.sha256" --verify-tag --title "WatchNav $GITHUB_REF_NAME" --generate-notes

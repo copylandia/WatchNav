@@ -23,6 +23,7 @@ class NavigationListener : NotificationListenerService() {
         WatchNotificationBridge.update(data)
         NavigationAlerts.update(this, data)
         WatchBleClient.send(NavigationAlerts.encode(data))
+        WearBridge.publish(this, data)
     }
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         if (sbn.key == activeKey) {
