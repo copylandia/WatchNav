@@ -120,13 +120,11 @@ class MainActivity : ComponentActivity() {
                             if (ble.status.startsWith("Connected to") || ble.status == "Connecting" || ble.status == "Discovering services") {
                                 OutlinedButton(onClick = { WatchBleClient.disconnect() }) { Text("Disconnect") }
                             }
-                            ble.devices.forEach { device ->
-                                OutlinedButton(onClick = { WatchBleClient.connect(this@MainActivity, device.address) }) {
-                                    Text("${device.name} · ${device.address}")
-                                }
+                            BluetoothResults(ble.devices, ble.scanning) { device ->
+                                WatchBleClient.connect(this@MainActivity, device.address)
                             }
                         }
-                        Text("WATCHNAV  /  0.4.0", style = MaterialTheme.typography.labelSmall,
+                        Text("WATCHNAV  /  0.4.1", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

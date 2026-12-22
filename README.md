@@ -22,7 +22,7 @@ Notification access lets the listener see notifications from other apps. WatchNa
 
 ## Direct Bluetooth
 
-Tap **Scan**, grant Bluetooth permissions (or location permission on Android 8–11), and select a nearby device. Bluetooth must be enabled. Scanning stops after 15 seconds. WatchNav connects only to devices exposing the writable WatchNav GATT service described below. Select **Disconnect** to close the connection.
+Tap **Scan**, grant Bluetooth permissions (or location permission on Android 8–11), and select a nearby device. Results appear five at a time. Use **Previous** and **Next** to browse. Bluetooth must be enabled. Scanning stops after 15 seconds. WatchNav connects only to devices exposing the writable WatchNav GATT service described below. Select **Disconnect** to close the connection.
 
 Most commercial watches use proprietary protocols. Discovering a watch does not establish compatibility. No Xiaomi, Huawei, Amazfit, Lenovo, Aolon, Huafit or GOOJODOQ direct integration has been verified. Notification mirroring is the available path when a companion app supports it.
 

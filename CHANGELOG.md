@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Paginate Bluetooth scan results five devices at a time.
+
 ## 0.4.0
 
 - Add a live magnetic compass and maneuver display.
