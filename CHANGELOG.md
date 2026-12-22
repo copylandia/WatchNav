@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.4
+
+- Move setup, appearance, Bluetooth and updates into Settings.
+- Keep live navigation and instruments on the dashboard.
+
 ## 0.5.3
 
 - Check GitHub releases in the phone app and download verified updates for installation.

@@ -11,6 +11,7 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +57,10 @@ class MainActivity : ComponentActivity() {
             val ble by WatchBleClient.state.collectAsState()
             val wearStatus by WearBridge.status.collectAsState()
             val updateState by AppUpdater.state.collectAsState()
+            var showSettings by rememberSaveable { mutableStateOf(false) }
+            BackHandler(enabled = showSettings) { showSettings = false }
+            val dashboardScroll = rememberScrollState()
+            val settingsScroll = rememberScrollState()
             var showNotificationGuide by remember { mutableStateOf(false) }
             if (showNotificationGuide) WatchNotificationGuide { showNotificationGuide = false }
             val bluetoothPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
@@ -81,11 +87,11 @@ class MainActivity : ComponentActivity() {
                 }
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        Modifier.fillMaxSize().verticalScroll(if (showSettings) settingsScroll else dashboardScroll)
                             .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 20.dp, vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (!showSettings) Row(verticalAlignment = Alignment.CenterVertically) {
                             Image(painterResource(R.drawable.watchnav_mark), "WatchNav logo",
                                 Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)))
                             Spacer(Modifier.width(12.dp))
@@ -94,13 +100,44 @@ class MainActivity : ComponentActivity() {
                                 Text("Navigation for your watch", style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            AppearanceMenu(appearance) {
-                                appearance = it
-                                prefs.edit().putString("mode", it.name).apply()
+                            BadgedBox(badge = {
+                                if (updateState.phase == AppUpdater.Phase.AVAILABLE) Badge()
+                            }) {
+                                FilledTonalIconButton(onClick = { showSettings = true }) { WatchGlyph("settings", "Settings") }
                             }
                         }
-                        NavigationPreview(nav)
-                        Instruments(heading, compass.available, nav)
+                        if (showSettings) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                TextButton(onClick = { showSettings = false }) { Text("← Back") }
+                                Text("Settings", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            }
+                            Card(shape = RoundedCornerShape(22.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text("Appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Appearance.entries.forEach { mode ->
+                                            FilterChip(selected = appearance == mode, onClick = {
+                                                appearance = mode
+                                                prefs.edit().putString("mode", mode.name).apply()
+                                            }, label = { Text(mode.label) })
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            NavigationPreview(nav)
+                            if (nav == null) {
+                                Button(onClick = { openMaps() }, modifier = Modifier.fillMaxWidth()) { Text("Open Google Maps") }
+                            }
+                            Instruments(heading, compass.available, nav)
+                            if (!listenerEnabled || !mapsListenerConnected) {
+                                OutlinedButton(onClick = { showSettings = true }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Set up Google Maps connection")
+                                }
+                            }
+                        }
+                        if (showSettings) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Watch setup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Card(shape = RoundedCornerShape(22.dp),
@@ -115,9 +152,7 @@ class MainActivity : ComponentActivity() {
                                     }, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         FilledTonalButton(onClick = {
-                                            val launch = packageManager.getLaunchIntentForPackage(NavigationParser.MAPS_PACKAGE)
-                                            if (launch != null) startActivity(launch)
-                                            else Toast.makeText(this@MainActivity, "Google Maps is not installed", Toast.LENGTH_LONG).show()
+                                            openMaps()
                                         }) { Text("Open Maps") }
                                         if (listenerEnabled && !mapsListenerConnected) {
                                             OutlinedButton(onClick = {
@@ -173,8 +208,9 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         UpdateCard(this@MainActivity, updateState)
-                        Text("WATCHNAV  /  0.5.3", style = MaterialTheme.typography.labelSmall,
+                        Text("WATCHNAV  /  0.5.4", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
@@ -202,21 +238,11 @@ class MainActivity : ComponentActivity() {
         alertsEnabled = getSystemService(NotificationManager::class.java).areNotificationsEnabled() &&
             (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
     }
-}
 
-@Composable
-private fun AppearanceMenu(current: Appearance, onSelect: (Appearance) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        FilledTonalIconButton(onClick = { expanded = true }) { WatchGlyph("appearance", "Appearance") }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            Text("Appearance", Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.labelLarge)
-            Appearance.entries.forEach { mode ->
-                DropdownMenuItem(text = { Text(mode.label + if (mode == current) " ✓" else "") },
-                    onClick = { onSelect(mode); expanded = false })
-            }
-        }
+    private fun openMaps() {
+        val launch = packageManager.getLaunchIntentForPackage(NavigationParser.MAPS_PACKAGE)
+        if (launch != null) startActivity(launch)
+        else Toast.makeText(this, "Google Maps is not installed", Toast.LENGTH_LONG).show()
     }
 }
 

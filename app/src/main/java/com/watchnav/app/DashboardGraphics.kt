@@ -95,6 +95,14 @@ fun WatchGlyph(kind: String, description: String? = null, color: Color = Materia
             val stroke = Stroke(width = 1.8f, cap = StrokeCap.Round)
             fun line(x: Float, y: Float, a: Float, b: Float) = drawLine(color, Offset(x,y), Offset(a,b), 1.8f, cap = StrokeCap.Round)
             when (kind) {
+                "settings" -> {
+                    drawCircle(color, 6f, Offset(12f, 12f), style = stroke)
+                    drawCircle(color, 2.2f, Offset(12f, 12f), style = stroke)
+                    line(12f, 3f, 12f, 5f); line(12f, 19f, 12f, 21f)
+                    line(3f, 12f, 5f, 12f); line(19f, 12f, 21f, 12f)
+                    line(5.5f, 5.5f, 7.5f, 7.5f); line(16.5f, 16.5f, 18.5f, 18.5f)
+                    line(18.5f, 5.5f, 16.5f, 7.5f); line(7.5f, 16.5f, 5.5f, 18.5f)
+                }
                 "appearance" -> {
                     drawCircle(color, 6.5f, Offset(12f,12f), style = stroke)
                     val half = Path().apply {
