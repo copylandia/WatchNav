@@ -95,6 +95,25 @@ fun WatchGlyph(kind: String, description: String? = null, color: Color = Materia
             val stroke = Stroke(width = 1.8f, cap = StrokeCap.Round)
             fun line(x: Float, y: Float, a: Float, b: Float) = drawLine(color, Offset(x,y), Offset(a,b), 1.8f, cap = StrokeCap.Round)
             when (kind) {
+                "maps" -> {
+                    drawCircle(color, 7f, Offset(12f,10f), style = stroke)
+                    drawCircle(color, 2f, Offset(12f,10f), style = stroke)
+                    line(7f,15f,12f,21f); line(12f,21f,17f,15f)
+                }
+                "watch" -> {
+                    val p = Path().apply {
+                        moveTo(8f,6f); lineTo(9f,3f); lineTo(15f,3f); lineTo(16f,6f)
+                        moveTo(8f,18f); lineTo(9f,21f); lineTo(15f,21f); lineTo(16f,18f)
+                    }
+                    drawPath(p, color, style = stroke)
+                    drawRoundRect(color, Offset(6f,6f), androidx.compose.ui.geometry.Size(12f,12f),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f), style = stroke)
+                    line(12f,9f,12f,12f); line(12f,12f,15f,13f)
+                }
+                "updates" -> {
+                    line(12f,3f,12f,15f); line(7f,10f,12f,15f); line(12f,15f,17f,10f)
+                    line(5f,18f,5f,21f); line(5f,21f,19f,21f); line(19f,21f,19f,18f)
+                }
                 "settings" -> {
                     drawCircle(color, 6f, Offset(12f, 12f), style = stroke)
                     drawCircle(color, 2.2f, Offset(12f, 12f), style = stroke)

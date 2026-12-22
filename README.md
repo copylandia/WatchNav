@@ -5,6 +5,7 @@ Tap **Hide Google Maps on watch** in Watch setup for instructions tailored to Mi
 Open-source Android navigation for smartwatches. Android 8.0 or newer is required on the phone.
 
 The dashboard focuses on live guidance and instruments. Open **Settings** using the top-right button for appearance, watch setup, Bluetooth and app updates.
+Tap a settings section to expand its controls.
 
 ## In-app updates
 

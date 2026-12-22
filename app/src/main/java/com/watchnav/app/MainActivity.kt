@@ -17,6 +17,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -112,10 +113,7 @@ class MainActivity : ComponentActivity() {
                                 TextButton(onClick = { showSettings = false }) { Text("← Back") }
                                 Text("Settings", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             }
-                            Card(shape = RoundedCornerShape(22.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Text("Appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            SettingsSection("Appearance", "System, light or dark theme", "appearance") {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Appearance.entries.forEach { mode ->
                                             FilterChip(selected = appearance == mode, onClick = {
@@ -124,7 +122,6 @@ class MainActivity : ComponentActivity() {
                                             }, label = { Text(mode.label) })
                                         }
                                     }
-                                }
                             }
                         } else {
                             NavigationPreview(nav)
@@ -141,6 +138,7 @@ class MainActivity : ComponentActivity() {
                         if (showSettings) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Watch setup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            SettingsSection("Google Maps", "Connection and diagnostics", "maps") {
                             Card(shape = RoundedCornerShape(22.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -165,6 +163,8 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
+                            }
+                            SettingsSection("Wear OS", "Companion and sharing", "watch") {
                             SetupCard("Wear OS companion", "Install the WatchNav companion APK on your paired Wear OS watch.",
                                 "appearance", "Check", wearStatus) { WearBridge.check(this@MainActivity) }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -177,6 +177,8 @@ class MainActivity : ComponentActivity() {
                             }
                             OutlinedButton(onClick = { WearBridge.preview(this@MainActivity) },
                                 enabled = wearStatus == "Wear OS companion reachable") { Text("Send watch preview") }
+                            }
+                            SettingsSection("Notifications", "Permissions, mirroring and tests", "bell") {
                             SetupCard("Notifications", "Mirror navigation through your watch companion app.",
                                 "bell", if (alertsEnabled && listenerEnabled) "Ready" else "Set up",
                                 if (alertsEnabled && listenerEnabled) "Enabled" else "Permission required") {
@@ -200,6 +202,8 @@ class MainActivity : ComponentActivity() {
                                     if (sent) "Test alert sent. Check your watch." else "Enable notifications first.",
                                     Toast.LENGTH_LONG).show()
                             }, enabled = alertsEnabled) { Text("Send test alert") }
+                            }
+                            SettingsSection("Bluetooth", "Scan and connect devices", "bluetooth") {
                             SetupCard("Direct Bluetooth", "Connect to a device with the WatchNav BLE service.",
                                 "bluetooth", if (ble.status.startsWith("Connected to")) "Connected" else "Scan",
                                 ble.status) { bluetoothPermission.launch(WatchBleClient.permissions()) }
@@ -209,9 +213,12 @@ class MainActivity : ComponentActivity() {
                             BluetoothResults(ble.devices, ble.scanning) { device ->
                                 WatchBleClient.connect(this@MainActivity, device.address)
                             }
+                            }
                         }
-                        UpdateCard(this@MainActivity, updateState)
-                        Text("WATCHNAV  /  0.5.5", style = MaterialTheme.typography.labelSmall,
+                        SettingsSection("App updates", updateState.message, "updates") {
+                            UpdateCard(this@MainActivity, updateState)
+                        }
+                        Text("WATCHNAV  /  0.5.6", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -246,6 +253,36 @@ class MainActivity : ComponentActivity() {
         val launch = packageManager.getLaunchIntentForPackage(NavigationParser.MAPS_PACKAGE)
         if (launch != null) startActivity(launch)
         else Toast.makeText(this, "Google Maps is not installed", Toast.LENGTH_LONG).show()
+    }
+}
+
+@Composable
+private fun SettingsSection(title: String, summary: String, icon: String, content: @Composable ColumnScope.() -> Unit) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Card(shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column {
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center) {
+                    WatchGlyph(icon, null, MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(if (expanded) "▴" else "▾", color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleLarge)
+            }
+            if (expanded) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+                    content = content)
+            }
+        }
     }
 }
 

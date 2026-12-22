@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.6
+
+- Group settings into expandable sections.
+- Refresh the launcher, dashboard and watch logos with a faceted compass mark.
+
 ## 0.5.5
 
 - Restore the original Maps title/text capture path and accept navigation group summaries.
