@@ -51,6 +51,8 @@ class MainActivity : ComponentActivity() {
             val heading by compass.heading.collectAsState()
             val ble by WatchBleClient.state.collectAsState()
             val wearStatus by WearBridge.status.collectAsState()
+            var showNotificationGuide by remember { mutableStateOf(false) }
+            if (showNotificationGuide) WatchNotificationGuide { showNotificationGuide = false }
             val bluetoothPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
                 if (grants.values.all { it }) WatchBleClient.scan(this)
             }
@@ -123,6 +125,9 @@ class MainActivity : ComponentActivity() {
                             }
                             Text("Enable WatchNav in your watch companion app to receive mirrored alerts.",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedButton(onClick = { showNotificationGuide = true }) {
+                                Text("Hide Google Maps on watch")
+                            }
                             OutlinedButton(onClick = {
                                 val sent = NavigationAlerts.test(this@MainActivity)
                                 Toast.makeText(this@MainActivity,
@@ -139,7 +144,7 @@ class MainActivity : ComponentActivity() {
                                 WatchBleClient.connect(this@MainActivity, device.address)
                             }
                         }
-                        Text("WATCHNAV  /  0.5.0", style = MaterialTheme.typography.labelSmall,
+                        Text("WATCHNAV  /  0.5.1", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

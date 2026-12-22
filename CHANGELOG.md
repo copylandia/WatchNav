@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- Add an in-app guide for hiding Google Maps notifications on watches.
+
 ## 0.5.0
 
 - Add a Wear OS companion APK with a live navigation screen.
