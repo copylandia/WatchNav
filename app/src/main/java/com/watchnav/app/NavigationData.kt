@@ -1,0 +1,3 @@
+package com.watchnav.app
+
+data class NavigationData(val instruction: String, val detail: String, val source: String)

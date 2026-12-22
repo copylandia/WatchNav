@@ -1,0 +1,11 @@
+.gradle/
+.idea/
+local.properties
+**/build/
+*.jks
+*.keystore
+*.p12
+*.apk
+.gradle-user/
+.android-sdk/
+.android-tools.zip
