@@ -7,6 +7,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.net.Uri
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.widget.Toast
@@ -157,8 +160,23 @@ class MainActivity : ComponentActivity() {
                                         }) { Text("Open Maps") }
                                         if (listenerEnabled && !mapsListenerConnected) {
                                             OutlinedButton(onClick = {
-                                                NotificationListenerService.requestRebind(ComponentName(this@MainActivity, NavigationListener::class.java))
+                                                requestMapsReconnect()
+                                                Toast.makeText(this@MainActivity, "Reconnect requested. Check notification access if it stays disconnected.", Toast.LENGTH_LONG).show()
                                             }) { Text("Reconnect") }
+                                        }
+                                    }
+                                    if (!mapsListenerConnected) {
+                                        Text("In Android notification access, turn WatchNav on. If it is already on, turn it off and on again.",
+                                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        OutlinedButton(onClick = {
+                                            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                                        }) { Text("Notification access") }
+                                        if (Build.VERSION.SDK_INT >= 33) {
+                                            Text("For sideloaded apps, Android may require Allow restricted settings in App info → More.",
+                                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            TextButton(onClick = {
+                                                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                                            }) { Text("Open app info") }
                                         }
                                     }
                                 }
@@ -218,7 +236,7 @@ class MainActivity : ComponentActivity() {
                         SettingsSection("App updates", updateState.message, "updates") {
                             UpdateCard(this@MainActivity, updateState)
                         }
-                        Text("WATCHNAV  /  0.5.6", style = MaterialTheme.typography.labelSmall,
+                        Text("WATCHNAV  /  0.5.7", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -230,6 +248,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshPermissions()
+        if (listenerEnabled && !WatchNotificationBridge.connected.value) {
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (!isFinishing && listenerEnabled && !WatchNotificationBridge.connected.value) requestMapsReconnect()
+            }, 750)
+        }
         WearBridge.check(this)
         @Suppress("DEPRECATION")
         run { compass.displayRotation = windowManager.defaultDisplay.rotation }
@@ -242,11 +265,23 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refreshPermissions() {
-        val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty()
         val component = ComponentName(this, NavigationListener::class.java)
-        listenerEnabled = enabled.split(':').any { ComponentName.unflattenFromString(it) == component }
+        listenerEnabled = if (Build.VERSION.SDK_INT >= 27) {
+            getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(component)
+        } else {
+            val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty()
+            enabled.split(':').any { ComponentName.unflattenFromString(it) == component }
+        }
         alertsEnabled = getSystemService(NotificationManager::class.java).areNotificationsEnabled() &&
             (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+    }
+
+    private fun requestMapsReconnect() {
+        try {
+            NotificationListenerService.requestRebind(ComponentName(this, NavigationListener::class.java))
+        } catch (_: SecurityException) {
+            WatchNotificationBridge.setDiagnostic("Android denied notification listener access")
+        }
     }
 
     private fun openMaps() {

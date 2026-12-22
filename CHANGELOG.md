@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.7
+
+- Request listener reconnection when notification access is granted.
+- Add notification-access and app-info shortcuts for disconnected listeners.
+
 ## 0.5.6
 
 - Group settings into expandable sections.
