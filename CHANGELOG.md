@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3
+
+- Check GitHub releases in the phone app and download verified updates for installation.
+
 ## 0.5.2
 
 - Improve Google Maps notification extraction and listener recovery.

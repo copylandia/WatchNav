@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         compass = CompassSensor(this)
         wearSharing = WearBridge.enabled(this)
+        AppUpdater.check(this, automatic = true)
         val prefs = getSharedPreferences("appearance", MODE_PRIVATE)
         appearance = Appearance.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: Appearance.SYSTEM
         setContent {
@@ -53,6 +54,7 @@ class MainActivity : ComponentActivity() {
             val heading by compass.heading.collectAsState()
             val ble by WatchBleClient.state.collectAsState()
             val wearStatus by WearBridge.status.collectAsState()
+            val updateState by AppUpdater.state.collectAsState()
             var showNotificationGuide by remember { mutableStateOf(false) }
             if (showNotificationGuide) WatchNotificationGuide { showNotificationGuide = false }
             val bluetoothPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
@@ -170,7 +172,8 @@ class MainActivity : ComponentActivity() {
                                 WatchBleClient.connect(this@MainActivity, device.address)
                             }
                         }
-                        Text("WATCHNAV  /  0.5.2", style = MaterialTheme.typography.labelSmall,
+                        UpdateCard(this@MainActivity, updateState)
+                        Text("WATCHNAV  /  0.5.3", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
