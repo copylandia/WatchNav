@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NavigationParserTest {
+    @Test fun preservesPreviouslyWorkingMapsTitleAndText() {
+        val data = NavigationParser.parse(NavigationParser.MAPS_PACKAGE, " 200 m ", "Turn left onto Main Street",
+            navigationCategory = true, legacyFields = true)!!
+        assertEquals("200 m", data.instruction)
+        assertEquals("Turn left onto Main Street", data.detail)
+        assertEquals("left", data.maneuver)
+        assertEquals("200 m", data.distance)
+    }
     @Test fun readsExpandedNotificationWithoutNavigationCategory() {
         val data = NavigationParser.parse(
             NavigationParser.MAPS_PACKAGE, "200 m", "Main Street",

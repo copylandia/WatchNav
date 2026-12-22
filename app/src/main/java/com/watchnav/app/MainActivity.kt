@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val nav by WatchNotificationBridge.navigation.collectAsState()
             val mapsListenerConnected by WatchNotificationBridge.connected.collectAsState()
+            val mapsDiagnostic by WatchNotificationBridge.diagnostic.collectAsState()
             val heading by compass.heading.collectAsState()
             val ble by WatchBleClient.state.collectAsState()
             val wearStatus by WearBridge.status.collectAsState()
@@ -150,6 +151,8 @@ class MainActivity : ComponentActivity() {
                                         nav != null -> "Receiving navigation guidance"
                                         else -> "Connected · Waiting for navigation"
                                     }, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                                    Text(mapsDiagnostic, style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         FilledTonalButton(onClick = {
                                             openMaps()
@@ -208,7 +211,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         UpdateCard(this@MainActivity, updateState)
-                        Text("WATCHNAV  /  0.5.4", style = MaterialTheme.typography.labelSmall,
+                        Text("WATCHNAV  /  0.5.5", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }

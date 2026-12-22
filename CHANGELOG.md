@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.5
+
+- Restore the original Maps title/text capture path and accept navigation group summaries.
+- Show Maps detection diagnostics in Settings.
+
 ## 0.5.4
 
 - Move setup, appearance, Bluetooth and updates into Settings.

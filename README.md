@@ -16,7 +16,7 @@ Enable WatchNav notification access, then start a route in Google Maps. The **Go
 
 ## Wear OS companion
 
-Release v0.5.4 includes two signed APKs. Install `WatchNav-v0.5.4.apk` on the phone and `WatchNav-WearOS-v0.5.4.apk` on a paired Wear OS watch. Both must come from the same release and use the same signing key. Install the watch APK using Android debugging tools on the watch, such as `adb install -r WatchNav-WearOS-v0.5.4.apk` after pairing and connecting ADB. See the watch manufacturer's developer settings for wireless debugging instructions.
+Release v0.5.5 includes two signed APKs. Install `WatchNav-v0.5.5.apk` on the phone and `WatchNav-WearOS-v0.5.5.apk` on a paired Wear OS watch. Both must come from the same release and use the same signing key. Install the watch APK using Android debugging tools on the watch, such as `adb install -r WatchNav-WearOS-v0.5.5.apk` after pairing and connecting ADB. See the watch manufacturer's developer settings for wireless debugging instructions.
 
 1. Open WatchNav on the watch and allow alerts if prompted.
 2. On the phone, enable notification access for WatchNav.

@@ -16,15 +16,23 @@ class NavigationListener : NotificationListenerService() {
     private fun parse(sbn: StatusBarNotification): NavigationData? {
         if (sbn.packageName != NavigationParser.MAPS_PACKAGE) return null
         val n = sbn.notification
-        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
+        val navigationCategory = n.category == Notification.CATEGORY_NAVIGATION
+        // Maps can put the usable instruction on a group summary.
+        if (!navigationCategory && n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
+        val extras = n.extras ?: return null
+        fun text(key: String) = try { extras.getCharSequence(key)?.toString() } catch (_: RuntimeException) { null }
+        val title = text(Notification.EXTRA_TITLE)
+        val body = text(Notification.EXTRA_TEXT)
+        // Preserve the original capture path even if expanded extras are malformed.
+        if (navigationCategory && !title.isNullOrBlank()) {
+            return NavigationParser.parse(sbn.packageName, title, body, legacyFields = true)
+        }
         return try {
-            val extras = n.extras
-            fun text(key: String) = extras.getCharSequence(key)?.toString()
             NavigationParser.parse(
-                sbn.packageName, text(Notification.EXTRA_TITLE), text(Notification.EXTRA_TEXT),
+                sbn.packageName, title, body,
                 text(Notification.EXTRA_TITLE_BIG), text(Notification.EXTRA_BIG_TEXT),
                 extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.map { it.toString() }.orEmpty(),
-                text(Notification.EXTRA_SUB_TEXT), n.category == Notification.CATEGORY_NAVIGATION,
+                text(Notification.EXTRA_SUB_TEXT), navigationCategory,
                 n.flags and Notification.FLAG_ONGOING_EVENT != 0
             )
         } catch (_: RuntimeException) {
@@ -46,6 +54,9 @@ class NavigationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName != NavigationParser.MAPS_PACKAGE) return
         val data = parse(sbn)
+        WatchNotificationBridge.setDiagnostic(
+            if (data != null) "Maps guidance detected" else "Maps notification seen · no guidance detected"
+        )
         if (data != null) {
             activeKey = sbn.key
             publish(data)
@@ -66,6 +77,7 @@ class NavigationListener : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         WatchNotificationBridge.setConnected(false)
+        WatchNotificationBridge.setDiagnostic("Listener disconnected")
         activeKey = null
         publish(null)
     }
