@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.8
+
+- Add Xiaomi Smart Band 9 Active and Huafit Q5 notification profiles.
+- Format compact maneuver alerts and add GloryFit setup guidance.
+
 ## 0.5.7
 
 - Request listener reconnection when notification access is granted.

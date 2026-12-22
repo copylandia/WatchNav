@@ -16,8 +16,8 @@ object NavigationAlerts {
     private const val ID = 4101
     private var last: NavigationData? = null
 
-    fun update(context: Context, data: NavigationData?) {
-        if (data == last) return
+    fun update(context: Context, data: NavigationData?, force: Boolean = false) {
+        if (!force && data == last) return
         val manager = context.getSystemService(NotificationManager::class.java)
         if (data == null) {
             last = null
@@ -30,10 +30,11 @@ object NavigationAlerts {
         ensureChannel(manager)
         val intent = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val alert = WatchAlertFormatter.format(data, WatchProfile.read(context))
         val builder = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.watchnav_notification)
-            .setContentTitle(data.instruction)
-            .setContentText(data.detail)
+            .setContentTitle(alert.title)
+            .setContentText(alert.body)
             .setCategory(Notification.CATEGORY_NAVIGATION)
             .setContentIntent(intent)
             .setOnlyAlertOnce(false)
@@ -55,10 +56,13 @@ object NavigationAlerts {
         ensureChannel(manager)
         val intent = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val profile = WatchProfile.read(context)
+        val alert = if (profile == WatchProfile.GENERIC) AlertText("WatchNav test alert", "Your watch can mirror this navigation alert.")
+            else WatchAlertFormatter.format(NavigationData("Test: Turn left", "Turn left onto Main Street", "test", "left", "200 m"), profile)
         val notification = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.watchnav_notification)
-            .setContentTitle("WatchNav test alert")
-            .setContentText("Your watch can mirror this navigation alert.")
+            .setContentTitle(alert.title)
+            .setContentText(alert.body)
             .setContentIntent(intent)
             .setAutoCancel(true)
             .build()

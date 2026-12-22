@@ -46,11 +46,13 @@ class MainActivity : ComponentActivity() {
     private var alertsEnabled by mutableStateOf(false)
     private var appearance by mutableStateOf(Appearance.SYSTEM)
     private var wearSharing by mutableStateOf(false)
+    private var watchProfile by mutableStateOf(WatchProfile.GENERIC)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         compass = CompassSensor(this)
         wearSharing = WearBridge.enabled(this)
+        watchProfile = WatchProfile.read(this)
         AppUpdater.check(this, automatic = true)
         val prefs = getSharedPreferences("appearance", MODE_PRIVATE)
         appearance = Appearance.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: Appearance.SYSTEM
@@ -67,7 +69,7 @@ class MainActivity : ComponentActivity() {
             val dashboardScroll = rememberScrollState()
             val settingsScroll = rememberScrollState()
             var showNotificationGuide by remember { mutableStateOf(false) }
-            if (showNotificationGuide) WatchNotificationGuide { showNotificationGuide = false }
+            if (showNotificationGuide) WatchNotificationGuide(watchProfile) { showNotificationGuide = false }
             val bluetoothPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
                 if (grants.values.all { it }) WatchBleClient.scan(this)
             }
@@ -196,6 +198,22 @@ class MainActivity : ComponentActivity() {
                             OutlinedButton(onClick = { WearBridge.preview(this@MainActivity) },
                                 enabled = wearStatus == "Wear OS companion reachable") { Text("Send watch preview") }
                             }
+                            SettingsSection("Watch profile", watchProfile.label, "bell") {
+                                Text("Choose a watch to format navigation alerts for its companion app.",
+                                    style = MaterialTheme.typography.bodyMedium)
+                                WatchProfile.entries.forEach { profile ->
+                                    FilterChip(selected = watchProfile == profile, onClick = {
+                                        watchProfile = profile
+                                        WatchProfile.save(this@MainActivity, profile)
+                                        NavigationAlerts.update(this@MainActivity, WatchNotificationBridge.navigation.value, force = true)
+                                    }, label = { Text(profile.label) })
+                                }
+                                if (watchProfile != WatchProfile.GENERIC) {
+                                    Text("Use ${watchProfile.companion} to mirror WatchNav notifications. This profile does not install a watch app or pair over Bluetooth.",
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                OutlinedButton(onClick = { showNotificationGuide = true }) { Text("Open watch setup guide") }
+                            }
                             SettingsSection("Notifications", "Permissions, mirroring and tests", "bell") {
                             SetupCard("Notifications", "Mirror navigation through your watch companion app.",
                                 "bell", if (alertsEnabled && listenerEnabled) "Ready" else "Set up",
@@ -236,7 +254,7 @@ class MainActivity : ComponentActivity() {
                         SettingsSection("App updates", updateState.message, "updates") {
                             UpdateCard(this@MainActivity, updateState)
                         }
-                        Text("WATCHNAV  /  0.5.7", style = MaterialTheme.typography.labelSmall,
+                        Text("WATCHNAV  /  0.5.8", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }

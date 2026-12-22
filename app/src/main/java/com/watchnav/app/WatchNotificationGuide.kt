@@ -10,15 +10,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun WatchNotificationGuide(onDismiss: () -> Unit) {
-    var platform by remember { mutableStateOf("Mi Fitness") }
+fun WatchNotificationGuide(profile: WatchProfile = WatchProfile.GENERIC, onDismiss: () -> Unit) {
+    var platform by remember { mutableStateOf(if (profile == WatchProfile.GENERIC) "Mi Fitness" else profile.companion) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Watch notification setup") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Keep Google Maps notifications enabled on your phone so WatchNav can read directions.")
-                listOf("Mi Fitness", "Wear OS", "Other watches").forEach { option ->
+                listOf("Mi Fitness", "GloryFit", "Wear OS", "Other watches").forEach { option ->
                     FilterChip(selected = platform == option, onClick = { platform = option }, label = { Text(option) })
                 }
                 val steps = when (platform) {
@@ -26,6 +26,11 @@ fun WatchNotificationGuide(onDismiss: () -> Unit) {
                         "Open Mi Fitness → Device → Notifications and calls → App notifications.",
                         "Choose Custom notifications or select individual apps.",
                         "Turn Google Maps off and WatchNav on."
+                    )
+                    "GloryFit" -> listOf(
+                        "Pair the Huafit Q5 in GloryFit first.",
+                        "Open the device's app reminders or notification settings. Menu names can vary.",
+                        "Enable WatchNav and disable Google Maps mirroring if individual app controls are available."
                     )
                     "Wear OS" -> listOf(
                         "Open your watch's companion app or notification settings.",

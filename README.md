@@ -27,6 +27,12 @@ Release v0.5.5 includes two signed APKs. Install `WatchNav-v0.5.5.apk` on the ph
 
 Watch alerts depend on notification permission and watch settings. The Wear OS Data Layer synchronizes guidance to paired watches with the companion installed. WatchNav does not currently render a full map on the watch. Hardware testing is still needed.
 
+## Xiaomi Smart Band 9 Active and Huafit Q5
+
+In **Settings → Watch profile**, select your band. Pair the 9 Active with Mi Fitness or the Q5 with GloryFit. In the companion's notification settings, enable WatchNav and disable Google Maps mirroring if individual app controls are available. Keep Maps notifications enabled on the phone and grant WatchNav notification access. Use **Settings → Notifications → Send test alert** to check mirroring before starting a route.
+
+These profiles format phone notifications for mirroring. They do not install a native watch screen or establish a direct Bluetooth connection. Companion menus and notification behavior vary by device and version. Hardware verification is still needed.
+
 ## Other watches
 
 For watches with a notification companion app, enable WatchNav in that app's notification settings and use **Send test alert** on the phone. Vibration and mirroring depend on the watch and companion app. Disable duplicate Google Maps mirroring if needed.
