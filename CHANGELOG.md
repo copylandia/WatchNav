@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2
+
+- Improve Google Maps notification extraction and listener recovery.
+- Add connection status, an Open Maps shortcut and listener reconnection.
+
 ## 0.5.1
 
 - Add an in-app guide for hiding Google Maps notifications on watches.

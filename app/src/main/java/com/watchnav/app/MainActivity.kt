@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -48,6 +49,7 @@ class MainActivity : ComponentActivity() {
         appearance = Appearance.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: Appearance.SYSTEM
         setContent {
             val nav by WatchNotificationBridge.navigation.collectAsState()
+            val mapsListenerConnected by WatchNotificationBridge.connected.collectAsState()
             val heading by compass.heading.collectAsState()
             val ble by WatchBleClient.state.collectAsState()
             val wearStatus by WearBridge.status.collectAsState()
@@ -99,6 +101,30 @@ class MainActivity : ComponentActivity() {
                         Instruments(heading, compass.available, nav)
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Watch setup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Card(shape = RoundedCornerShape(22.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text("Google Maps connection", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(when {
+                                        !listenerEnabled -> "Notification access is required"
+                                        !mapsListenerConnected -> "Listener disconnected"
+                                        nav != null -> "Receiving navigation guidance"
+                                        else -> "Connected · Waiting for navigation"
+                                    }, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FilledTonalButton(onClick = {
+                                            val launch = packageManager.getLaunchIntentForPackage(NavigationParser.MAPS_PACKAGE)
+                                            if (launch != null) startActivity(launch)
+                                            else Toast.makeText(this@MainActivity, "Google Maps is not installed", Toast.LENGTH_LONG).show()
+                                        }) { Text("Open Maps") }
+                                        if (listenerEnabled && !mapsListenerConnected) {
+                                            OutlinedButton(onClick = {
+                                                NotificationListenerService.requestRebind(ComponentName(this@MainActivity, NavigationListener::class.java))
+                                            }) { Text("Reconnect") }
+                                        }
+                                    }
+                                }
+                            }
                             SetupCard("Wear OS companion", "Install the WatchNav companion APK on your paired Wear OS watch.",
                                 "appearance", "Check", wearStatus) { WearBridge.check(this@MainActivity) }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -144,7 +170,7 @@ class MainActivity : ComponentActivity() {
                                 WatchBleClient.connect(this@MainActivity, device.address)
                             }
                         }
-                        Text("WATCHNAV  /  0.5.1", style = MaterialTheme.typography.labelSmall,
+                        Text("WATCHNAV  /  0.5.2", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

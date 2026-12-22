@@ -4,9 +4,13 @@ Tap **Hide Google Maps on watch** in Watch setup for instructions tailored to Mi
 
 Open-source Android navigation for smartwatches. Android 8.0 or newer is required on the phone.
 
+## Google Maps connection
+
+Enable WatchNav notification access, then start a route in Google Maps. The **Google Maps connection** card shows whether the listener is connected and receiving guidance. Use **Reconnect** if notification access is enabled but the listener is disconnected. Keep Maps notifications enabled on the phone. WatchNav reads available notification text and expanded fields, with best-effort English maneuver parsing.
+
 ## Wear OS companion
 
-Release v0.5.1 includes two signed APKs. Install `WatchNav-v0.5.1.apk` on the phone and `WatchNav-WearOS-v0.5.1.apk` on a paired Wear OS watch. Both must come from the same release and use the same signing key. Install the watch APK using Android debugging tools on the watch, such as `adb install -r WatchNav-WearOS-v0.5.1.apk` after pairing and connecting ADB. See the watch manufacturer's developer settings for wireless debugging instructions.
+Release v0.5.2 includes two signed APKs. Install `WatchNav-v0.5.2.apk` on the phone and `WatchNav-WearOS-v0.5.2.apk` on a paired Wear OS watch. Both must come from the same release and use the same signing key. Install the watch APK using Android debugging tools on the watch, such as `adb install -r WatchNav-WearOS-v0.5.2.apk` after pairing and connecting ADB. See the watch manufacturer's developer settings for wireless debugging instructions.
 
 1. Open WatchNav on the watch and allow alerts if prompted.
 2. On the phone, enable notification access for WatchNav.
