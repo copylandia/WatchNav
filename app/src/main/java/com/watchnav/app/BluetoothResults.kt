@@ -19,6 +19,7 @@ internal fun bluetoothPageCount(total: Int): Int =
 fun BluetoothResults(
     devices: List<WatchBleClient.Device>,
     scanning: Boolean,
+    title: String = "Nearby devices",
     onConnect: (WatchBleClient.Device) -> Unit
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
@@ -32,7 +33,7 @@ fun BluetoothResults(
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Nearby devices · ${devices.size} found", style = MaterialTheme.typography.labelLarge)
+        Text("$title · ${devices.size} found", style = MaterialTheme.typography.labelLarge)
         val start = current * BLUETOOTH_PAGE_SIZE
         devices.subList(start, minOf(start + BLUETOOTH_PAGE_SIZE, devices.size)).forEach { device ->
             OutlinedButton(onClick = { onConnect(device) }, modifier = Modifier.fillMaxWidth()) {

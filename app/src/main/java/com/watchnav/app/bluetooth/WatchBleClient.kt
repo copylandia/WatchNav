@@ -19,7 +19,9 @@ object WatchBleClient {
     val serviceUuid = UUID.fromString("b89e0001-6e7d-4c50-9e9a-57415443484e")
     val navigationUuid = UUID.fromString("b89e0002-6e7d-4c50-9e9a-57415443484e")
     data class Device(val address: String, val name: String)
-    data class State(val scanning: Boolean = false, val devices: List<Device> = emptyList(), val status: String = "Disconnected")
+    // connected is null until the user asks for devices already connected to the phone.
+    data class State(val scanning: Boolean = false, val devices: List<Device> = emptyList(),
+        val connected: List<Device>? = null, val status: String = "Disconnected")
     private val mutableState = MutableStateFlow(State())
     val state = mutableState.asStateFlow()
     private val main = Handler(Looper.getMainLooper())
@@ -70,6 +72,18 @@ object WatchBleClient {
             main.postDelayed({ if (generation == scanGeneration) stopScan() }, 15000)
         } catch (_: SecurityException) { stopScan(); status("Bluetooth permission revoked") }
         catch (_: IllegalStateException) { stopScan(); status("Bluetooth unavailable") }
+    }
+    // Lists BLE links held by any app on the phone, such as a watch companion app. These rarely advertise, so scans miss them.
+    fun findConnected(context: Context) {
+        mutableState.value = mutableState.value.copy(connected = null)
+        if (!permitted(context)) { status("Bluetooth permission required"); return }
+        try {
+            val manager = context.getSystemService(BluetoothManager::class.java)
+            if (manager?.adapter?.isEnabled != true) { status("Enable Bluetooth to see connected devices"); return }
+            val connected = manager.getConnectedDevices(BluetoothProfile.GATT)
+                .map { Device(it.address, it.name ?: "Unnamed BLE device") }.distinctBy { it.address }
+            mutableState.value = mutableState.value.copy(connected = connected)
+        } catch (_: SecurityException) { status("Bluetooth permission revoked") }
     }
     fun stopScan() {
         scanGeneration++

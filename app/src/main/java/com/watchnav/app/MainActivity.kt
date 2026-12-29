@@ -73,6 +73,9 @@ class MainActivity : ComponentActivity() {
             val bluetoothPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
                 if (grants.values.all { it }) WatchBleClient.scan(this)
             }
+            val connectedPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+                WatchBleClient.findConnected(this)
+            }
             val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                 refreshPermissions()
                 if (granted) NavigationAlerts.update(this, WatchNotificationBridge.navigation.value)
@@ -239,12 +242,22 @@ class MainActivity : ComponentActivity() {
                                     Toast.LENGTH_LONG).show()
                             }, enabled = alertsEnabled) { Text("Send test alert") }
                             }
-                            SettingsSection("Bluetooth", "Scan and connect devices", "bluetooth") {
+                            SettingsSection("Bluetooth", "Scan or pick a connected device", "bluetooth") {
                             SetupCard("Direct Bluetooth", "Connect to a device with the WatchNav BLE service.",
                                 "bluetooth", if (ble.status.startsWith("Connected to")) "Connected" else "Scan",
                                 ble.status) { bluetoothPermission.launch(WatchBleClient.permissions()) }
                             if (ble.status.startsWith("Connected to") || ble.status == "Connecting" || ble.status == "Discovering services") {
                                 OutlinedButton(onClick = { WatchBleClient.disconnect() }) { Text("Disconnect") }
+                            }
+                            OutlinedButton(onClick = { connectedPermission.launch(WatchBleClient.permissions()) }) {
+                                Text("Show connected devices")
+                            }
+                            ble.connected?.let { connected ->
+                                if (connected.isEmpty()) Text("No connected BLE devices found. Connect your watch in its companion app, then try again.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                BluetoothResults(connected, scanning = false, title = "Connected devices") { device ->
+                                    WatchBleClient.connect(this@MainActivity, device.address)
+                                }
                             }
                             BluetoothResults(ble.devices, ble.scanning) { device ->
                                 WatchBleClient.connect(this@MainActivity, device.address)
