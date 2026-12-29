@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- List BLE devices already connected to the phone alongside Bluetooth scanning.
+
 ## 0.5.8
 
 - Add Xiaomi Smart Band 9 Active and Huafit Q5 notification profiles.
